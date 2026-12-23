@@ -1,0 +1,103 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - .github/workflows/backend.yml
+  pull_request:
+    paths:
+      - backend/**
+      - .github/workflows/backend.yml
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: commercehub_test
+          POSTGRES_USER: commercehub
+          POSTGRES_PASSWORD: commercehub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=commercehub --dbname=commercehub_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # The job runs on the runner, so the service containers are on localhost, and the postgres
+    # service holds only commercehub_test. These variables take precedence over phpunit.xml and
+    # .env, so every step (tests, migrations, export) uses that database; credentials come from .env.
+    env:
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: commercehub_test
+      REDIS_HOST: 127.0.0.1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: exif, gd, intl, pcntl, pdo_pgsql, redis
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit dependencies
+        run: composer audit
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Check code style
+        run: vendor/bin/pint --test
+
+      - name: Run tests
+        run: php artisan test
+
+      # Runs as soon as T130 adds the command (research R4).
+      - name: Prove checkout concurrency
+        if: hashFiles('backend/app/Console/Commands/ProveCheckoutConcurrency.php') != ''
+        run: php artisan checkout:prove-concurrency
+
+      # Scramble reads model column types from the database schema, so export after migrating.
+      - name: Export OpenAPI document
+        run: |
+          php artisan migrate --no-interaction
+          php artisan scramble:export --path=api.json
+
+      - name: Upload OpenAPI document for frontend/
+        uses: actions/upload-artifact@v7
+        with:
+          name: openapi
+          path: backend/api.json
+          if-no-files-found: error

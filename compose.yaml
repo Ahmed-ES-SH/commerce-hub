@@ -1,0 +1,106 @@
+# CommerceHub local development stack (backend plan step 0.1, research R1 and R4).
+#
+# - api, queue and scheduler share one PHP image and bind-mount backend/. Laravel reads its
+#   settings from backend/.env; copy backend/.env.example, which already points at these services.
+# - vendor/ lives in the named volume "vendor", not the bind mount: PHP loads it from the
+#   container's own filesystem, which is far faster than a Windows bind mount. Run Composer
+#   inside the container (make install / make composer); the host keeps its own vendor/.
+# - Host ports are bound to 127.0.0.1 only. Set API_PORT, POSTGRES_PORT or MAILPIT_PORT (shell or
+#   a .env next to this file) when another stack already uses 8000, 5432 or 8025.
+# - The postgres init script creates the commercehub_test database used by phpunit.xml.
+# - host.docker.internal is mapped to the host gateway so the api/queue containers can reach the
+#   Next.js BFF on the host (NEXT_REVALIDATE_URL). Docker Desktop provides it already; on Linux
+#   this extra_hosts entry is required.
+# - Set HOST_UID/HOST_GID (e.g. HOST_UID=$(id -u) HOST_GID=$(id -g) make build) when the host user
+#   is not 1000:1000 so files written to the bind mount stay editable.
+
+name: commercehub
+
+x-backend-service: &backend-service
+  build:
+    context: ./backend
+    dockerfile: docker/php/Dockerfile
+    args:
+      UID: ${HOST_UID:-1000}
+      GID: ${HOST_GID:-1000}
+  image: commercehub/api:dev
+  volumes:
+    - ./backend:/var/www/html
+    - vendor:/var/www/html/vendor
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    mailpit:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *backend-service
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  queue:
+    <<: *backend-service
+    command: ["php", "artisan", "queue:work", "redis"]
+    stop_grace_period: 30s
+
+  scheduler:
+    <<: *backend-service
+    command: ["php", "artisan", "schedule:work"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: commercehub
+      POSTGRES_USER: commercehub
+      POSTGRES_PASSWORD: commercehub
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      # TCP, not the socket: the entrypoint's temporary init server listens on the socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=commercehub", "--dbname=commercehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  vendor:

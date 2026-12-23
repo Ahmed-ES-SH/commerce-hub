@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommerceHub: pick a design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Public+Sans:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f7f8fa;
+    --ink: #1a1f2b;
+    --ink-2: #4a5263;
+    --line: #dde1e8;
+    --pick: #2f4bdb;
+    --brand: #0f766e;
+    --on-brand: #ffffff;
+    --brand-soft: color-mix(in srgb, var(--brand) 12%, white);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 16px/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+    padding-bottom: 96px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--pick); }
+  :focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  .intro { padding: 56px 0 32px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: end; }
+  .intro h1 {
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    margin: 0 0 18px;
+    max-width: 14ch;
+  }
+  .intro p { margin: 0 0 12px; color: var(--ink-2); max-width: 60ch; }
+  .fixed { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+  .fixed h2 { font-size: 1rem; margin: 0 0 10px; }
+  .fixed ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: .95rem; }
+  .fixed li { margin: 4px 0; }
+  .fixed code { font-size: .85em; background: #eef0f4; padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+  /* ---------- store color tester (the one bold element) ---------- */
+  .tester {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--brand);
+    color: var(--on-brand);
+    transition: background .25s ease, color .25s ease;
+  }
+  .tester .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding-top: 14px; padding-bottom: 14px; }
+  .tester strong { font-size: 1.05rem; }
+  .tester .swatches { display: flex; gap: 8px; }
+  .tester .sw {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--on-brand) 70%, transparent);
+    cursor: pointer; padding: 0;
+  }
+  .tester .sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--on-brand); }
+  .tester label.custom { display: inline-flex; align-items: center; gap: 8px; font-size: .95rem; }
+  .tester input[type=color] { width: 40px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .tester .contrast { margin-left: auto; font-size: .9rem; opacity: .95; }
+  .tester .contrast b { font-weight: 700; }
+
+  /* ---------- sections ---------- */
+  section.block { padding: 56px 0 8px; }
+  section.block > .wrap > h2 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 6px; }
+  section.block > .wrap > p.lede { color: var(--ink-2); margin: 0 0 28px; max-width: 70ch; }
+
+  .options { display: grid; gap: 18px; }
+  .opt { position: relative; display: block; cursor: pointer; }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 0;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .opt:hover .opt-body { border-color: #b9c0cc; }
+  .opt input:focus-visible + .opt-body { outline: 3px solid var(--pick); outline-offset: 3px; }
+  .opt input:checked + .opt-body { border-color: var(--pick); box-shadow: 0 0 0 2px var(--pick); }
+  .opt-text { padding: 26px 28px; }
+  .opt-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .opt-head h3 { margin: 0; font-size: 1.45rem; letter-spacing: -0.015em; }
+  .rec { font-size: .8rem; font-weight: 600; color: #fff; background: var(--pick); padding: 2px 9px; border-radius: 99px; }
+  .check {
+    margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #b9c0cc;
+    display: inline-grid; place-items: center; flex: none; align-self: center;
+  }
+  .opt input:checked + .opt-body .check { border-color: var(--pick); background: var(--pick); }
+  .opt input:checked + .opt-body .check::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .opt-text .what { color: var(--ink-2); margin: 0 0 16px; }
+  .opt-text dl { margin: 0; display: grid; grid-template-columns: 7.5em 1fr; gap: 8px 14px; font-size: .94rem; }
+  .opt-text dt { font-weight: 600; }
+  .opt-text dd { margin: 0; color: var(--ink-2); }
+  .preview { background: #f1f3f6; padding: 24px; display: grid; place-items: center; border-left: 1px solid var(--line); }
+  .preview .note { font-size: .78rem; color: #6b7384; margin-top: 10px; text-align: center; }
+
+  /* ---------- shared mock: product card + order row ---------- */
+  .mock { width: 100%; max-width: 400px; display: grid; gap: 12px; }
+  .mock .card { display: grid; grid-template-columns: 112px 1fr; overflow: hidden; }
+  .mock .ph { background: var(--brand-soft); display: grid; place-items: center; }
+  .mock .ph svg { width: 64px; height: 64px; color: var(--brand); }
+  .mock .ci { padding: 14px 16px; display: grid; gap: 4px; }
+  .mock .store { font-size: .78rem; }
+  .mock .name { font-weight: 600; }
+  .mock .price small { font-weight: 400; }
+  .mock .btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mock .btn { font: inherit; font-size: .85rem; padding: 7px 14px; cursor: default; border: 1px solid transparent; }
+  .mock .btn.p { background: var(--brand); color: var(--on-brand); }
+  .mock .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; font-size: .85rem; }
+  .mock .row .num { font-weight: 600; margin-right: auto; }
+  .mock .badge { font-size: .72rem; padding: 2px 8px; }
+  .mock .field { display: grid; gap: 4px; padding: 12px 14px; font-size: .85rem; }
+  .mock .field input { font: inherit; padding: 7px 10px; }
+  .mock .field .err { font-size: .78rem; color: #b42318; }
+
+  /* shadcn/ui default look: zinc, hairline borders, 6-8px radius, Inter-ish */
+  .lib-shadcn .mock { font-family: Inter, system-ui, sans-serif; color: #09090b; }
+  .lib-shadcn .card, .lib-shadcn .row, .lib-shadcn .field { background: #fff; border: 1px solid #e4e4e7; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .lib-shadcn .store { color: #71717a; }
+  .lib-shadcn .btn { border-radius: 6px; }
+  .lib-shadcn .btn.s { background: #fff; border-color: #e4e4e7; color: #09090b; }
+  .lib-shadcn .badge { border-radius: 6px; border: 1px solid #e4e4e7; font-weight: 600; }
+  .lib-shadcn .badge.ok { background: #f4f4f5; }
+  .lib-shadcn .field input { border: 1px solid #ef4444; border-radius: 6px; }
+
+  /* React Aria Components: unstyled, so it wears CommerceHub's own tokens */
+  .lib-aria .mock { font-family: "Schibsted Grotesk", sans-serif; color: var(--ink); }
+  .lib-aria .card, .lib-aria .row, .lib-aria .field { background: #fff; border: 1.5px solid var(--ink); border-radius: 2px 14px 2px 14px; }
+  .lib-aria .store { color: var(--brand); font-weight: 600; }
+  .lib-aria .btn { border-radius: 99px; font-weight: 600; }
+  .lib-aria .btn.s { background: transparent; border: 1.5px solid var(--ink); color: var(--ink); }
+  .lib-aria .badge { border-radius: 99px; background: var(--ink); color: #fff; }
+  .lib-aria .badge.ok { background: var(--brand); color: var(--on-brand); }
+  .lib-aria .field input { border: 0; border-bottom: 2px solid #b42318; border-radius: 0; background: #fbf3f2; }
+
+  /* Mantine default look: blue-ish fills, 4px radius, light grey surfaces */
+  .lib-mantine .mock { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #212529; }
+  .lib-mantine .card, .lib-mantine .row, .lib-mantine .field { background: #fff; border: 1px solid #dee2e6; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.1); }
+  .lib-mantine .store { color: #868e96; }
+  .lib-mantine .btn { border-radius: 4px; font-weight: 600; }
+  .lib-mantine .btn.s { background: var(--brand-soft); color: var(--brand); }
+  .lib-mantine .badge { border-radius: 99px; text-transform: uppercase; font-weight: 700; letter-spacing: .02em; background: #e9ecef; color: #495057; }
+  .lib-mantine .badge.ok { background: var(--brand-soft); color: var(--brand); }
+  .lib-mantine .field input { border: 1px solid #fa5252; border-radius: 4px; color: #fa5252; }
+
+  /* HeroUI default look: big radius, soft shadows, saturated */
+  .lib-hero .mock { font-family: Inter, system-ui, sans-serif; color: #11181c; }
+  .lib-hero .card, .lib-hero .row, .lib-hero .field { background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(17,24,28,.08); }
+  .lib-hero .store { color: #71717a; }
+  .lib-hero .btn { border-radius: 12px; font-weight: 500; }
+  .lib-hero .btn.s { background: #f4f4f5; color: #11181c; }
+  .lib-hero .badge { border-radius: 99px; background: #f4f4f5; }
+  .lib-hero .badge.ok { background: color-mix(in srgb, var(--brand) 20%, white); color: var(--brand); }
+  .lib-hero .field input { background: #fee7ef; border: 0; border-radius: 12px; }
+
+  /* ---------- visual directions ---------- */
+  .dirs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .dirs .opt-body { grid-template-columns: 1fr; height: 100%; }
+  .dirs .preview { border-left: 0; border-bottom: 1px solid var(--line); padding: 0; place-items: stretch; }
+  .dirs .opt-text { padding: 20px 22px 24px; }
+  .dirs .opt-head h3 { font-size: 1.25rem; }
+  .pal { display: flex; gap: 0; margin: 12px 0 14px; border-radius: 6px; overflow: hidden; height: 30px; }
+  .pal span { flex: 1; }
+  .dir-note { font-size: .92rem; color: var(--ink-2); margin: 0 0 8px; }
+
+  .shot { height: 230px; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  .shot .bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .shot .logo { font-weight: 800; letter-spacing: -0.02em; }
+  .shot .search { flex: 1; height: 26px; border-radius: 6px; }
+  .shot .body { padding: 16px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; align-items: start; }
+  .shot .head { font-size: 1.35rem; line-height: 1.1; margin: 0 0 8px; }
+  .shot .sub { font-size: .8rem; margin: 0; }
+  .shot .tiles { display: grid; gap: 8px; }
+  .shot .tile { padding: 8px 10px; font-size: .75rem; display: flex; justify-content: space-between; gap: 6px; }
+  .shot .tile b { font-weight: 600; }
+
+  .d-ledger { font-family: "Public Sans", sans-serif; background: #ffffff; color: #15233b; }
+  .d-ledger .bar { border-bottom: 1px solid #d5dbe5; }
+  .d-ledger .search { background: #eef1f6; }
+  .d-ledger .head { font-weight: 700; }
+  .d-ledger .sub { color: #56627a; }
+  .d-ledger .tile { border: 1px solid #d5dbe5; border-radius: 6px; }
+  .d-ledger .tile b { color: #1e40af; }
+
+  .d-stall { font-family: "Bricolage Grotesque", sans-serif; background: #fff8e6; color: #1b1a3a; }
+  .d-stall .bar { background: #2234c9; color: #fff; }
+  .d-stall .search { background: rgba(255,255,255,.22); }
+  .d-stall .head { font-weight: 800; font-size: 1.55rem; letter-spacing: -0.02em; }
+  .d-stall .sub { color: #4a4870; }
+  .d-stall .tile { background: #ffc531; border-radius: 4px 14px 4px 14px; }
+  .d-stall .tile:nth-child(2) { background: #ff8a65; }
+  .d-stall .tile:nth-child(3) { background: #9fe0c4; }
+
+  .d-shelf { font-family: Figtree, sans-serif; background: #f3f3f1; color: #2b2b2b; }
+  .d-shelf .bar { background: #f3f3f1; }
+  .d-shelf .search { background: #e6e6e2; border-radius: 99px; }
+  .d-shelf .head { font-weight: 500; }
+  .d-shelf .sub { color: #6f6f6a; }
+  .d-shelf .tile { background: #fff; border-radius: 10px; border-left: 4px solid var(--brand); }
+
+  /* ---------- selection bar ---------- */
+  .pickbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    background: #fff; border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 24px rgba(26,31,43,.06);
+  }
+  .pickbar .wrap { display: flex; align-items: center; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  .pickbar p { margin: 0; flex: 1; min-width: 240px; font-size: .95rem; }
+  .pickbar b { color: var(--pick); }
+  .pickbar button {
+    font: inherit; font-weight: 600; background: var(--pick); color: #fff; border: 0;
+    border-radius: 8px; padding: 10px 18px; cursor: pointer;
+  }
+  .pickbar button:disabled { background: #b9c0cc; cursor: not-allowed; }
+  .pickbar .status { font-size: .88rem; color: #1a7f4b; min-width: 9em; }
+
+  footer { padding: 48px 0 24px; color: var(--ink-2); font-size: .9rem; }
+
+  @media (max-width: 900px) {
+    .intro { grid-template-columns: 1fr; gap: 24px; padding-top: 36px; }
+    .opt-body { grid-template-columns: 1fr; }
+    .preview { border-left: 0; border-top: 1px solid var(--line); }
+    .dirs { grid-template-columns: 1fr; }
+    .dirs .preview { border-top: 0; }
+    .tester .contrast { margin-left: 0; width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .wrap { padding: 0 16px; }
+    .opt-text { padding: 20px; }
+    .opt-text dl { grid-template-columns: 1fr; gap: 2px; }
+    .opt-text dd { margin-bottom: 8px; }
+    .mock .card { grid-template-columns: 84px 1fr; }
+    .shot .body { grid-template-columns: 1fr; }
+    .shot .tiles { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap intro">
+  <div>
+    <h1>Pick CommerceHub's design system</h1>
+    <p>The PRD doesn't name a design system yet. It fixes the stack (Next.js 16 with Tailwind CSS 4) and puts "design tokens" in Phase 0, but leaves the component library and the platform's look open.</p>
+    <p>This page puts the realistic options side by side. Choose one component library and one look, then copy your choice back to me.</p>
+  </div>
+  <aside class="fixed">
+    <h2>Already decided in the PRD and spec</h2>
+    <ul>
+      <li>Tailwind CSS, with design tokens set up in Phase 0 (spec §23 #6)</li>
+      <li>Each store sets its own primary color (<code>#RRGGBB</code>) and a font from an allowed list (US-PAGE-02)</li>
+      <li>Forms use react-hook-form with Zod</li>
+      <li>Core flows aim for WCAG 2.1 AA, with contrast checked against the store's color (§8.6)</li>
+    </ul>
+  </aside>
+</header>
+
+<div class="tester" role="region" aria-label="Store color tester">
+  <div class="wrap">
+    <strong>Try a store's color</strong>
+    <div class="swatches" role="group" aria-label="Preset store colors">
+      <button class="sw" data-c="#0f766e" style="background:#0f766e" aria-label="Teal" aria-pressed="true"></button>
+      <button class="sw" data-c="#c2410c" style="background:#c2410c" aria-label="Rust" aria-pressed="false"></button>
+      <button class="sw" data-c="#7c3aed" style="background:#7c3aed" aria-label="Violet" aria-pressed="false"></button>
+      <button class="sw" data-c="#fde047" style="background:#fde047" aria-label="Lemon" aria-pressed="false"></button>
+      <button class="sw" data-c="#111827" style="background:#111827" aria-label="Charcoal" aria-pressed="false"></button>
+    </div>
+    <label class="custom">Any color <input type="color" id="brandPick" value="#0f766e"></label>
+    <span class="contrast" id="contrast" aria-live="polite"></span>
+  </div>
+</div>
+
+<main>
+  <section class="block" aria-labelledby="lib-h">
+    <div class="wrap">
+      <h2 id="lib-h">Component library</h2>
+      <p class="lede">This is the code your buttons, dialogs, menus and form fields come from. Each preview shows the same three pieces of CommerceHub, a product card, an order row and a coupon error, in that library's default style, with the store color above applied to the primary button.</p>
+
+      <div class="options" role="radiogroup" aria-labelledby="lib-h">
+
+        <label class="opt lib-shadcn">
+          <input type="radio" name="lib" value="shadcn/ui (Radix + Tailwind)" checked>
+          <div class="opt-body">
+            <div class="opt-text">
+              <div class="opt-head"><h3>shadcn/ui</h3><span class="rec">Recommended</span><span class="check" aria-hidden="true"></span></div>
+              <p class="what">Copy-in React components built on Radix primitives and styled with Tailwind. The code lives in your repo, so you own and edit every component.</p>
+              <dl>
+                <dt>Fits</dt><dd>Already Tailwind 4, CSS-variable theming works per store, and its Form pattern is built for react-hook-form and Zod. Radix handles keyboard and screen-reader behavior.</dd>
+                <dt>Watch out</dt><dd>The default look is recognizable as "a shadcn app". You'll restyle the tokens so CommerceHub doesn't look like every other demo.</dd>
+                <dt>Effort</dt><dd>Low. About half a day to set up tokens and the first components.</dd>
+              </dl>
+            </div>
+            <div class="preview"><div class="mock" data-mock></div><p class="note">Approximation of the default theme</p></div>
+          </div>
+        </label>
+
+        <label class="opt lib-aria">
+          <input type="radio" name="lib" value="React Aria Components + custom Tailwind tokens">
+          <div class="opt-body">
+            <div class="opt-text">
+              <div class="opt-head"><h3>React Aria Components + your own styles</h3><span class="check" aria-hidden="true"></span></div>
+              <p class="what">Adobe's unstyled, accessibility-first components. You write every visual style yourself in Tailwind.</p>
+              <dl>
+                <dt>Fits</dt><dd>The strongest accessibility story, and the most distinctive result, which reads well in a portfolio. Nothing to undo.</dd>
+                <dt>Watch out</dt><dd>You design and style every component from zero. That's real time out of a 22 to 28 day plan.</dd>
+                <dt>Effort</dt><dd>High. Plan 2 to 3 extra days before P0 screens move quickly.</dd>
+              </dl>
+            </div>
+            <div class="preview"><div class="mock" data-mock></div><p class="note">One possible custom style</p></div>
+          </div>
+        </label>
+
+        <label class="opt lib-mantine">
+          <input type="radio" name="lib" value="Mantine">
+          <div class="opt-body">
+            <div class="opt-text">
+              <div class="opt-head"><h3>Mantine</h3><span class="check" aria-hidden="true"></span></div>
+              <p class="what">A large, complete library with its own styling system, plus ready data tables, date pickers, notifications and charts.</p>
+              <dl>
+                <dt>Fits</dt><dd>Very fast for the vendor and admin dashboards, which are mostly tables, filters and forms.</dd>
+                <dt>Watch out</dt><dd>It doesn't use Tailwind, so you'd run two styling systems or drop Tailwind, which the spec marks as decided.</dd>
+                <dt>Effort</dt><dd>Low for dashboards, higher for storefront styling.</dd>
+              </dl>
+            </div>
+            <div class="preview"><div class="mock" data-mock></div><p class="note">Approximation of the default theme</p></div>
+          </div>
+        </label>
+
+        <label class="opt lib-hero">
+          <input type="radio" name="lib" value="HeroUI (formerly NextUI)">
+          <div class="opt-body">
+            <div class="opt-text">
+              <div class="opt-head"><h3>HeroUI</h3><span class="check" aria-hidden="true"></span></div>
+              <p class="what">Styled components on top of Tailwind and React Aria, installed as a package, with a soft, rounded consumer look.</p>
+              <dl>
+                <dt>Fits</dt><dd>Tailwind-based and accessible. Storefronts look polished with almost no work.</dd>
+                <dt>Watch out</dt><dd>Components come from a package, so deep changes are harder. The look is strong and hard to move away from.</dd>
+                <dt>Effort</dt><dd>Low to start, rising when you customize.</dd>
+              </dl>
+            </div>
+            <div class="preview"><div class="mock" data-mock></div><p class="note">Approximation of the default theme</p></div>
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="look-h">
+    <div class="wrap">
+      <h2 id="look-h">Look of the platform</h2>
+      <p class="lede">This covers the parts CommerceHub owns: the home page, search, cart, checkout, vendor dashboard and admin. Store landing pages use the store's own color and font on top of it.</p>
+
+      <div class="dirs" role="radiogroup" aria-labelledby="look-h">
+
+        <label class="opt">
+          <input type="radio" name="look" value="Ledger (calm, navy, Public Sans)">
+          <div class="opt-body">
+            <div class="preview">
+              <div class="shot d-ledger" aria-hidden="true">
+                <div class="bar"><span class="logo">CommerceHub</span><span class="search"></span></div>
+                <div class="body">
+                  <div><p class="head">Shop independent stores in one place</p><p class="sub">One account, every store, checkout per store.</p></div>
+                  <div class="tiles"><div class="tile">Orders today <b>18</b></div><div class="tile">Pending review <b>3</b></div><div class="tile">Open alerts <b>1</b></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="opt-text">
+              <div class="opt-head"><h3>Ledger</h3><span class="check" aria-hidden="true"></span></div>
+              <div class="pal" aria-hidden="true"><span style="background:#15233b"></span><span style="background:#1e40af"></span><span style="background:#56627a"></span><span style="background:#d5dbe5"></span><span style="background:#ffffff"></span></div>
+              <p class="dir-note">Quiet and trustworthy, like a bank statement. Navy ink, one blue, Public Sans.</p>
+              <p class="dir-note">Best for the money-heavy screens: checkout, orders and the vendor ledger.</p>
+            </div>
+          </div>
+        </label>
+
+        <label class="opt">
+          <input type="radio" name="look" value="Stall sign (cobalt + marigold, Bricolage Grotesque)">
+          <div class="opt-body">
+            <div class="preview">
+              <div class="shot d-stall" aria-hidden="true">
+                <div class="bar"><span class="logo">CommerceHub</span><span class="search"></span></div>
+                <div class="body">
+                  <div><p class="head">Every stall in the market, one cart per stall</p><p class="sub">Find it, see who sells it, buy it.</p></div>
+                  <div class="tiles"><div class="tile"><b>Northwind Knits</b></div><div class="tile"><b>Paper &amp; Pine</b></div><div class="tile"><b>Salt Lane Tea</b></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="opt-text">
+              <div class="opt-head"><h3>Stall sign</h3><span class="check" aria-hidden="true"></span></div>
+              <div class="pal" aria-hidden="true"><span style="background:#2234c9"></span><span style="background:#ffc531"></span><span style="background:#ff8a65"></span><span style="background:#9fe0c4"></span><span style="background:#fff8e6"></span></div>
+              <p class="dir-note">Loud and friendly, like painted market signs. Cobalt, marigold, Bricolage Grotesque.</p>
+              <p class="dir-note">Most memorable in a portfolio. Can clash with some store colors.</p>
+            </div>
+          </div>
+        </label>
+
+        <label class="opt">
+          <input type="radio" name="look" value="Quiet shelf (neutral greys, store color leads, Figtree)">
+          <div class="opt-body">
+            <div class="preview">
+              <div class="shot d-shelf" aria-hidden="true">
+                <div class="bar"><span class="logo">CommerceHub</span><span class="search"></span></div>
+                <div class="body">
+                  <div><p class="head">Stores first. The platform stays out of the way.</p><p class="sub">Neutral shelves, each store's color on its own goods.</p></div>
+                  <div class="tiles"><div class="tile">Merino hoodie <b>$64</b></div><div class="tile">Field notebook <b>$12</b></div><div class="tile">Sencha, 100 g <b>$18</b></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="opt-text">
+              <div class="opt-head"><h3>Quiet shelf</h3><span class="check" aria-hidden="true"></span></div>
+              <div class="pal" aria-hidden="true"><span style="background:#2b2b2b"></span><span style="background:#6f6f6a"></span><span style="background:#e6e6e2"></span><span style="background:#f3f3f1"></span><span class="brand-chip" style="background:var(--brand)"></span></div>
+              <p class="dir-note">Warm greys that recede, so each store's own color leads. Figtree.</p>
+              <p class="dir-note">Closest to the Shopify model: the platform is the shelf, stores are the goods.</p>
+            </div>
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <footer class="wrap">
+    <p>Library previews approximate each library's out-of-the-box theme; they are not screenshots. The store color tester sets text on the button to white or near-black, whichever reaches higher contrast, the same rule the storefront theme will need.</p>
+  </footer>
+</main>
+
+<div class="pickbar">
+  <div class="wrap">
+    <p id="summary">Choose a component library and a look.</p>
+    <span class="status" id="status" aria-live="polite"></span>
+    <button type="button" id="copy" disabled>Copy my choice</button>
+  </div>
+</div>
+
+<script>
+  // Shared mock markup, rendered once per library preview.
+  const hoodie = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M24 10c2 4 5 6 8 6s6-2 8-6l12 6 6 16-8 4v20H14V36l-8-4 6-16z"/><path d="M26 30h12v10H26z"/></svg>';
+  const mockHTML = `
+    <div class="card">
+      <div class="ph">${hoodie}</div>
+      <div class="ci">
+        <span class="store">Northwind Knits</span>
+        <span class="name">Merino hoodie</span>
+        <span class="price">$64.00 <small>excl. tax</small></span>
+        <div class="btns"><span class="btn p">Add to cart</span><span class="btn s">Save</span></div>
+      </div>
+    </div>
+    <div class="row"><span class="num">CH-000123</span><span class="badge ok">Confirmed</span><span class="badge ok">Paid</span><span class="badge">Unfulfilled</span></div>
+    <div class="field"><span>Coupon code</span><input value="SPRING10" readonly tabindex="-1" aria-hidden="true"><span class="err">This code isn't valid for Northwind Knits.</span></div>`;
+  document.querySelectorAll('[data-mock]').forEach(el => { el.innerHTML = mockHTML; el.setAttribute('aria-hidden', 'true'); });
+
+  // Store color tester with WCAG contrast check.
+  const root = document.documentElement;
+  const lum = hex => {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const contrastEl = document.getElementById('contrast');
+  const picker = document.getElementById('brandPick');
+
+  function setBrand(hex) {
+    const onWhite = ratio(hex, '#ffffff'), onDark = ratio(hex, '#111827');
+    const text = onWhite >= onDark ? '#ffffff' : '#111827';
+    const best = Math.max(onWhite, onDark);
+    root.style.setProperty('--brand', hex);
+    root.style.setProperty('--on-brand', text);
+    picker.value = hex;
+    document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === hex)));
+    const asLink = onWhite >= 3
+      ? 'usable for links and borders on white'
+      : 'too light for links on white, so the theme will need a darker shade for those';
+    contrastEl.innerHTML = `Button text ${best.toFixed(1)}:1 (${best >= 4.5 ? 'passes AA' : 'fails AA'}). On white it's <b>${onWhite.toFixed(1)}:1</b>, ${asLink}.`;
+  }
+  document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => setBrand(b.dataset.c)));
+  picker.addEventListener('input', e => setBrand(e.target.value));
+  setBrand('#0f766e');
+
+  // Selection summary and copy.
+  const summary = document.getElementById('summary'), copyBtn = document.getElementById('copy'), status = document.getElementById('status');
+  function choice() {
+    const lib = document.querySelector('input[name=lib]:checked');
+    const look = document.querySelector('input[name=look]:checked');
+    return { lib: lib && lib.value, look: look && look.value };
+  }
+  function update() {
+    const { lib, look } = choice();
+    summary.innerHTML = lib && look
+      ? `Library: <b>${lib}</b>. Look: <b>${look}</b>.`
+      : `Library: <b>${lib || 'not chosen'}</b>. Look: <b>${look || 'not chosen yet'}</b>.`;
+    copyBtn.disabled = !(lib && look);
+    status.textContent = '';
+  }
+  document.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', update));
+  copyBtn.addEventListener('click', async () => {
+    const { lib, look } = choice();
+    const text = `CommerceHub design system choice\n- Component library: ${lib}\n- Platform look: ${look}`;
+    try { await navigator.clipboard.writeText(text); status.textContent = 'Copied. Paste it in chat.'; }
+    catch { status.textContent = 'Copy blocked. Select the text above instead.'; }
+  });
+  update();
+</script>
+</body>
+</html>

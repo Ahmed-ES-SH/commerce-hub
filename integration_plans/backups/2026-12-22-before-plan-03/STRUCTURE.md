@@ -1,0 +1,92 @@
+# CommerceHub: project structure
+
+Where code lives. For how the two projects talk to each other, see `INTEGRATION.md`.
+
+```
+CommerceHub/
+  backend/          Laravel API
+  frontend/         Next.js app (its own git repository)
+  docs/             PRD, project spec v3, schema v6 (SQL), APIs/api_v1.json, design drafts
+  compose.yaml      api, queue, scheduler, postgres, redis, mailpit
+  Makefile          shortcuts for docker compose
+  PRODUCT.md        product summary
+```
+
+## Backend: `backend/`
+
+```
+app/
+  Domain/<Area>/    business logic. Actions/ change data, Queries/ read it.
+                    Also Models/, Enums/, Data/, Policies/, Jobs/, Exceptions/, Support/ where needed
+  Http/
+    Controllers/Api/{Public,Customer,Vendor,Admin,Webhooks}/
+    Requests/       validation, grouped by area
+    Resources/      JSON shapes
+    Middleware/     TrustBffClient, EnsureVendor, EnsureStoreWritable, EnsurePlatformAdmin
+  Support/          ErrorCode, ApiException, ApiErrorResponse, Money, FrontendUrl, ImageProcessor
+  Mail/             email code, password reset
+config/commerce.php tax, shipping, fee, cart limits, image sizes, rate limits
+routes/api.php      every API route
+database/           migrations, factories, seeders
+tests/              Feature/<Area>, Unit/<Area>, Database/
+specs/001-commercehub-platform/   spec, plan, data-model, tasks, contracts/
+```
+
+Domain areas: Alerts, Cart, Catalog, Checkout, Coupons, Demo, Identity, Inventory, Ledger, Newsletter, Orders, Payments, StorePages, Stores.
+
+A request goes: route → middleware → Form Request → controller → Action or Query → Resource. Alerts, Coupons, Demo, Newsletter and StorePages have no endpoints yet.
+
+### Route groups
+
+| Group | Prefix | Middleware (`routes/api.php`) |
+|---|---|---|
+| Public | `/api` | `bff` |
+| Customer | `/api` | `bff`, `auth:sanctum`, `throttle:authenticated` |
+| Vendor | `/api/vendor` | customer group + `vendor`, `store.writable` |
+| Admin | `/api/admin` | customer group + `admin` |
+| Webhooks | `/api/webhooks/stripe` | none; the Stripe signature is checked |
+
+Vendor routes never take a store id. `EnsureVendor` binds the signed-in user's store.
+
+## Frontend: `frontend/`
+
+```
+proxy.ts            adds /en or /ar to addresses without a language
+app/
+  [locale]/         routes only: (website) (auth) (userDashboard) (vendorDashboard) (adminDashboard)
+  bff/              route handlers the browser calls: me, auth/*, admin/categories, search, variants/availability
+  components/       <area>/<page>/, plus global/ and ui/ (shadcn/ui)
+  hooks/  helpers/  lib/     each split into global/, website/, dashboard/
+  translations/     en/ and ar/, one JSON file per namespace
+  globals.css       design tokens (explained in DESIGN.md)
+specs/001-remaining-screens/contracts/   routes, ui-data, api-gaps
+screens/            page status, build notes, decisions, HTML designs
+```
+
+Import with the `@/` alias, for example `@/app/lib/global/routes`. Links come from `app/lib/global/routes.ts`; `SITE-PATHS.md` lists all pages.
+
+### Files that integration work touches
+
+| File under `frontend/app/` | Role |
+|---|---|
+| `lib/global/laravelApi.ts` | `callLaravel()`, the only way to call the API (exposes error `details`) |
+| `lib/global/serverEnv.ts` | Reads the server-only settings |
+| `lib/global/sessionCookie.ts` | The `ch_session` cookie |
+| `lib/global/me.ts` | `meSchema`, the signed-in person |
+| `lib/global/sessionStore.ts` | Who is signed in, for browser components |
+| `lib/global/cartStore.ts` | Guest cart in `localStorage` |
+| `lib/global/catalogTypes.ts`, `orderTypes.ts` | Types the pages expect |
+| `lib/global/cacheTags.ts` | `CATEGORIES_TAG` and `CATALOGUE_TAG` for cached reads |
+| `bff/search/route.ts`, `bff/variants/availability/route.ts` | Public `/bff` proxies for home live search and live stock |
+| `lib/website/catalogSchemas.ts` | `zod/mini` schemas for catalogue API responses |
+| `lib/website/searchConstants.ts` | `SEARCH_MIN_LENGTH`, shared by `/search`, home search and `/bff/search` |
+| `helpers/website/catalogCache.ts` | `cacheCatalogue()` (hours) and `cacheCatalogueFailure()` (~5 minutes) |
+| `helpers/website/catalogMappers.ts` | Maps API shapes onto `catalogTypes.ts` |
+| `helpers/website/catalogFallback.ts` | Frontend-only stand-ins for missing fields and `sectionCategoryId` |
+| `helpers/website/catalogRefusal.ts` | Turns `404 STORE_UNAVAILABLE` (`details.store`) into store unavailable; plain `404` into not found |
+| `helpers/website/fetchSearch.ts` | Browser helper for home live search (`/bff/search`) |
+| `helpers/global/currentUser.ts` | `requireSignedIn`, `requireStoreOwner`, `requirePlatformAdmin` |
+| `helpers/global/bffResponse.ts` | Shared code of `/bff` handlers: origin check, body, errors |
+| `helpers/global/sendToBff.ts` | Browser → `/bff` requests |
+| `helpers/website/get*.ts`, `helpers/dashboard/get*.ts` | One read per page. Public catalogue and categories call the API; most others return sample data |
+| `lib/global/mockData/`, `lib/dashboard/mockData/` | Sample data |

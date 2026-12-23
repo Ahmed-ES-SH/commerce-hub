@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommerceHub: independent stores, one account</title>
+<style>
+  @font-face {
+    font-family: "Public Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url("fonts/public-sans-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Public Sans"; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url("fonts/public-sans-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+  }
+
+  /* shadcn/ui token names, Ledger values */
+  :root {
+    --background: #ffffff;
+    --foreground: #15233b;
+    --muted: #f3f6fb;
+    --muted-foreground: #56627a;
+    --border: #d5dbe5;
+    --rule-strong: #15233b;
+    --primary: #1e40af;
+    --primary-hover: #1a3794;
+    --primary-foreground: #ffffff;
+    --highlight: #e3eafc;
+    --ring: #1e40af;
+    --radius: 8px;
+    --wrap: 1200px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-color: #b6c0d1 var(--muted); }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "Public Sans", system-ui, sans-serif; font-size: 16px; line-height: 1.6;
+    font-variant-numeric: tabular-nums; caret-color: var(--primary); accent-color: var(--primary);
+  }
+  ::selection { background: var(--primary); color: #fff; }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  button { font: inherit; color: inherit; }
+  svg { display: block; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 32px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 40px; padding: 0 16px; border-radius: var(--radius); border: 1px solid transparent;
+    font-weight: 600; font-size: .94rem; cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease;
+  }
+  .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { background: #fff; border-color: var(--border); color: var(--foreground); }
+  .btn-outline:hover { background: var(--muted); border-color: #b6c0d1; }
+  .btn-sm { height: 34px; padding: 0 12px; font-size: .875rem; }
+  .btn-block { width: 100%; }
+
+  /* header */
+  .site-header { border-bottom: 1px solid var(--border); background: #fff; position: sticky; top: 0; z-index: 20; }
+  .site-header .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.015em; }
+  .brand svg { width: 26px; height: 26px; color: var(--primary); }
+  .nav { display: flex; gap: 2px; }
+  .nav a { text-decoration: none; padding: 6px 12px; border-radius: 6px; color: var(--muted-foreground); font-weight: 500; font-size: .94rem; }
+  .nav a:hover { color: var(--foreground); background: var(--muted); }
+  .header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .count {
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--primary); color: #fff;
+    font-size: .75rem; font-weight: 700; display: inline-grid; place-items: center;
+  }
+
+  /* hero */
+  .hero { padding: 72px 0 88px; border-bottom: 1px solid var(--border); }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 64px; align-items: start; }
+  .hero h1 {
+    margin: 8px 0 20px; font-size: clamp(2.5rem, 5.2vw, 4.4rem); line-height: 1.02;
+    letter-spacing: -0.035em; font-weight: 800; max-width: 14ch; text-wrap: balance;
+  }
+  .hero .lede { font-size: 1.15rem; color: var(--muted-foreground); max-width: 46ch; margin: 0 0 32px; }
+  .search { display: flex; gap: 8px; max-width: 560px; }
+  .search .field {
+    flex: 1; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: #fff;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .search .field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--highlight); }
+  .search .field svg { width: 18px; height: 18px; color: var(--muted-foreground); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 1rem; color: var(--foreground); background: none; height: 100%; }
+  .search input::placeholder { color: #6b7790; }
+  .search .btn { height: 48px; padding: 0 20px; }
+  .quick { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; color: var(--muted-foreground); }
+  .quick button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* statement (hero cart + cart sheet share it) */
+  .statement { border: 1px solid var(--border); border-radius: 0; background: #fff; box-shadow: 0 18px 40px -24px rgba(21, 35, 59, .35); }
+  .statement-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 2px solid var(--rule-strong); }
+  .statement-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+  .statement-head span { color: var(--muted-foreground); font-size: .9rem; text-align: right; }
+  .st-group { padding: 14px 22px 18px; }
+  .st-group + .st-group { border-top: 1px solid var(--border); }
+  .st-store { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .95rem; margin-bottom: 6px; }
+  .st-store i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .st-line { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: baseline; padding: 4px 6px; margin: 0 -6px; border-radius: 4px; font-size: .94rem; }
+  .st-line .desc { display: flex; gap: 6px; min-width: 0; }
+  .st-line .desc::after { content: ""; flex: 1; border-bottom: 1px dotted #b6c0d1; transform: translateY(-5px); min-width: 12px; }
+  .st-line.fresh { animation: post 1.6s cubic-bezier(.16, 1, .3, 1); }
+  @keyframes post { 0% { background: var(--highlight); } 60% { background: var(--highlight); } 100% { background: transparent; } }
+  .st-sub { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule-strong); font-weight: 700; font-size: .94rem; }
+  .st-sub .money { border-bottom: 3px double var(--rule-strong); padding-bottom: 1px; }
+  .st-sub small { font-weight: 400; color: var(--muted-foreground); margin-left: 6px; }
+  .st-group .btn { margin-top: 14px; }
+  .st-foot { padding: 12px 22px 16px; border-top: 1px solid var(--border); background: var(--muted); font-size: .85rem; color: var(--muted-foreground); }
+  .st-empty { padding: 22px; color: var(--muted-foreground); }
+
+  /* sections */
+  main > section { padding: 96px 0 0; }
+  .sec-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+  .sec-head h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.4rem); line-height: 1.1; letter-spacing: -0.025em; font-weight: 800; }
+  .sec-head p { margin: 8px 0 0; color: var(--muted-foreground); max-width: 60ch; }
+  .sec-head a { color: var(--primary); font-weight: 600; }
+
+  /* products */
+  .note { margin: -12px 0 20px; color: var(--muted-foreground); min-height: 1.6em; }
+  .products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; border-top: 2px solid var(--rule-strong); }
+  .reg-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 120px; gap: 16px; padding: 10px 0; font-size: .85rem; font-weight: 600; color: var(--muted-foreground); border-bottom: 1px solid var(--border); }
+  .reg-head span:nth-child(3) { text-align: right; }
+  .product { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 120px; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .product[hidden] { display: none; }
+  .product .img { width: 64px; height: 64px; background: var(--tint); display: grid; place-items: center; }
+  .product .img svg { width: 60%; color: var(--c); }
+  .product h3 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .product .store { font-size: .88rem; color: var(--muted-foreground); text-decoration: none; }
+  .product .store:hover { color: var(--foreground); text-decoration: underline; }
+  .product .amt { text-align: right; white-space: nowrap; line-height: 1.3; }
+  .product .amt b { font-size: 1.05rem; }
+  .product .amt s { color: var(--muted-foreground); margin-right: 6px; font-size: .9rem; }
+  .product .amt small { display: block; color: var(--muted-foreground); font-size: .78rem; }
+  .empty { border: 1px dashed #b6c0d1; padding: 28px; }
+  .empty h3 { margin: 0 0 6px; }
+  .empty p { margin: 0 0 14px; color: var(--muted-foreground); }
+
+  /* store register */
+  .register { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .register th { text-align: left; font-weight: 600; font-size: .85rem; color: var(--muted-foreground); padding: 0 16px 10px 0; border-bottom: 2px solid var(--rule-strong); }
+  .register td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .register tr:hover td { background: var(--muted); }
+  .register th:last-child, .register td:last-child { padding-right: 0; text-align: right; }
+  .register .num { text-align: right; }
+  .st-name { display: flex; align-items: center; gap: 14px; font-weight: 700; }
+  .initials { width: 40px; height: 40px; border-radius: 8px; background: var(--c); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; flex: none; }
+  .register .sells { color: var(--muted-foreground); }
+
+  /* categories index */
+  .index { columns: 2; column-gap: 64px; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--rule-strong); }
+  .index li { break-inside: avoid; border-bottom: 1px solid var(--border); }
+  .index a { display: flex; gap: 8px; align-items: baseline; padding: 14px 0; text-decoration: none; font-weight: 600; }
+  .index a::after { content: ""; order: 2; flex: 1; border-bottom: 1px dotted #b6c0d1; transform: translateY(-4px); }
+  .index a span { order: 3; font-weight: 400; color: var(--muted-foreground); }
+  .index a:hover { color: var(--primary); }
+
+  /* how it works */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--rule-strong); }
+  .steps li { padding: 24px 32px 0 0; }
+  .steps li + li { padding-left: 32px; border-left: 1px solid var(--border); }
+  .steps .n { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--primary); color: var(--primary); display: grid; place-items: center; font-weight: 700; font-size: .9rem; margin-bottom: 14px; }
+  .steps h3 { margin: 0 0 6px; font-size: 1.15rem; }
+  .steps p { margin: 0; color: var(--muted-foreground); max-width: 34ch; }
+
+  /* sell band */
+  .sell { margin-top: 112px; background: var(--foreground); color: #fff; }
+  .sell .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 64px; padding-top: 72px; padding-bottom: 72px; align-items: center; }
+  .sell h2 { margin: 0 0 16px; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; max-width: 16ch; }
+  .sell .sell-lede { margin: 0 0 28px; color: #c3cde0; max-width: 50ch; }
+  .sell .btn-primary { background: #fff; color: var(--foreground); }
+  .sell .btn-primary:hover { background: #e3eafc; }
+  .payout { background: #fff; color: var(--foreground); padding: 22px 24px 20px; box-shadow: 0 24px 50px -24px rgba(0,0,0,.5); }
+  .payout h3 { margin: 0 0 2px; font-size: 1rem; }
+  .payout .sub { margin: 0 0 14px; font-size: .85rem; color: var(--muted-foreground); }
+  .payout table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  .payout td { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .payout tr.total td { border-bottom: 0; border-top: 1px solid var(--rule-strong); font-weight: 700; }
+  .payout tr.total .money span { border-bottom: 3px double var(--rule-strong); }
+  .payout .neg { color: #9a3412; }
+  .payout .hold { margin: 14px 0 0; display: flex; gap: 10px; align-items: center; font-size: .88rem; background: var(--muted); padding: 10px 12px; }
+  .payout .hold svg { width: 18px; height: 18px; color: var(--primary); flex: none; }
+
+  footer { padding: 40px 0 48px; font-size: .9rem; color: var(--muted-foreground); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px 32px; }
+  footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+
+  /* sheet */
+  .overlay { position: fixed; inset: 0; background: rgba(21, 35, 59, .4); z-index: 40; opacity: 0; transition: opacity .2s ease; }
+  .overlay.open { opacity: 1; }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--muted); z-index: 41; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+  .sheet.open { transform: none; }
+  .sheet header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: #fff; border-bottom: 1px solid var(--border); }
+  .sheet header h2 { margin: 0; font-size: 1.2rem; }
+  .sheet .close { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; cursor: pointer; display: grid; place-items: center; }
+  .sheet .body { overflow: auto; padding: 20px 24px; }
+  .sheet .statement { box-shadow: none; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translate(-50%, 16px); opacity: 0; visibility: hidden;
+    background: var(--foreground); color: #fff; padding: 12px 16px; border-radius: var(--radius); display: flex; gap: 16px; align-items: center; font-size: .92rem;
+    transition: transform .3s cubic-bezier(.16, 1, .3, 1), opacity .2s ease, visibility 0s linear .3s; max-width: calc(100% - 32px); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .3s cubic-bezier(.16, 1, .3, 1), opacity .2s ease; }
+  .toast button { background: none; border: 0; padding: 0; color: #a9bdf5; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (max-width: 1024px) {
+    .products { column-gap: 40px; }
+    .hero .wrap { gap: 40px; }
+  }
+  @media (max-width: 880px) {
+    .wrap { padding: 0 24px; }
+    .nav { display: none; }
+    .hero { padding: 48px 0 64px; }
+    .hero .wrap { grid-template-columns: 1fr; }
+    .products { grid-template-columns: 1fr; }
+    .reg-head + .reg-head { display: none; }
+    .register thead { display: none; }
+    .register tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .register td { padding: 0; border: 0; }
+    .register td.sells { grid-column: 1 / -1; grid-row: 2; }
+    .register td.num { display: none; }
+    .register tbody { display: block; border-top: 2px solid var(--rule-strong); }
+    .index { columns: 1; }
+    .steps { grid-template-columns: 1fr; }
+    .steps li, .steps li + li { padding: 20px 0; border-left: 0; }
+    .steps li + li { border-top: 1px solid var(--border); }
+    .sell .wrap { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; padding-bottom: 56px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .search { flex-direction: column; }
+    .search .btn { width: 100%; }
+    .reg-head { display: none; }
+    .product { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px 14px; }
+    .product .img { width: 56px; height: 56px; }
+    .product .add { grid-column: 2 / -1; justify-self: start; width: auto; }
+    .statement-head { flex-direction: column; gap: 2px; }
+    .statement-head span { text-align: left; }
+    main > section { padding-top: 72px; }
+    .statement-head, .st-group, .st-foot { padding-left: 16px; padding-right: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#" aria-label="CommerceHub home">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="4"/><path d="M8 10h10M8 14h10M8 18h6"/></svg>
+      CommerceHub
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#featured">Featured</a>
+      <a href="#stores">Stores</a>
+      <a href="#categories">Categories</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-outline btn-sm signin" href="#">Sign in</a>
+      <button class="btn btn-outline btn-sm" id="openCart" aria-haspopup="dialog" aria-controls="sheet">Cart <span class="count" id="count">3</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="hero-h">
+  <div class="wrap">
+    <div>
+      <h1 id="hero-h">Independent stores, one account, no surprises</h1>
+      <p class="lede">Search every store at once and see who sells what. Each store keeps its own cart and checks out on its own, so you always know who you're paying.</p>
+      <form class="search" role="search" id="searchForm">
+        <label class="field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="sr-only">Search all stores</span>
+          <input type="search" id="q" placeholder="Search hoodies, tea, notebooks" autocomplete="off">
+        </label>
+        <button class="btn btn-primary" type="submit">Search all stores</button>
+      </form>
+      <p class="quick"><span>Popular:</span>
+        <button type="button" data-q="hoodie">hoodie</button>
+        <button type="button" data-q="tea">tea</button>
+        <button type="button" data-q="mug">mug</button>
+        <button type="button" data-q="cable">cable</button>
+      </p>
+    </div>
+    <div class="statement" id="heroStatement"></div>
+  </div>
+</section>
+
+<main>
+  <section id="featured" aria-labelledby="feat-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="feat-h">Featured this week</h2>
+          <p>Chosen by the CommerceHub team from store nominations. Prices exclude tax.</p>
+        </div>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+      <div class="products" id="products"></div>
+      <div class="empty" id="empty" hidden>
+        <h3>No products match that search</h3>
+        <p>Check the spelling, or try a broader word like "mug" or "tea".</p>
+        <button class="btn btn-outline btn-sm" type="button" id="clear">Clear search</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="stores" aria-labelledby="stores-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="stores-h">Stores on CommerceHub</h2>
+          <p>Every store is reviewed by our team before it can sell.</p>
+        </div>
+        <a href="#">See all 24 stores</a>
+      </div>
+      <table class="register">
+        <thead><tr><th scope="col">Store</th><th scope="col">What they sell</th><th scope="col" class="num">Products</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody id="register"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="categories" aria-labelledby="cats-h">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="cats-h">Browse by category</h2></div>
+      <ul class="index">
+        <li><a href="#">Clothing <span>148</span></a></li>
+        <li><a href="#">Home &amp; kitchen <span>96</span></a></li>
+        <li><a href="#">Stationery <span>71</span></a></li>
+        <li><a href="#">Electronics <span>64</span></a></li>
+        <li><a href="#">Tea &amp; coffee <span>52</span></a></li>
+        <li><a href="#">Plants <span>38</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="how-h">How checkout works</h2>
+          <p>One account works in every store. You pay store by store.</p>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><div class="n">1</div><h3>Add from any store</h3><p>Fill your cart from as many stores as you like, signed in or not.</p></li>
+        <li><div class="n">2</div><h3>Review each store's total</h3><p>Your cart lists each store on its own, with its subtotal, shipping and tax.</p></li>
+        <li><div class="n">3</div><h3>Pay one store at a time</h3><p>When you pay one store, items from your other stores stay in your cart.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sell" aria-labelledby="sell-h">
+    <div class="wrap">
+      <div>
+        <h2 id="sell-h">Open a store and see where every cent goes</h2>
+        <p class="sell-lede">Any CommerceHub account can open one store. Once we approve it, each sale lands in your balance with the platform fee shown on its own line.</p>
+        <a class="btn btn-primary" href="#">Open a store</a>
+      </div>
+      <div class="payout">
+        <h3>Example sale</h3>
+        <p class="sub">Order CH-000123 for Northwind Knits, paid 10 Dec</p>
+        <table>
+          <tr><td>Order total</td><td class="money">$64.00</td></tr>
+          <tr><td>Platform fee (5%)</td><td class="money neg">&minus;$3.20</td></tr>
+          <tr class="total"><td>Added to your balance</td><td class="money"><span>$60.80</span></td></tr>
+        </table>
+        <p class="hold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ready to pay out on 17 Dec, 7 days after the sale.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>CommerceHub is a portfolio demo. Stores and products are sample data, payments run in Stripe test mode, and everything resets each night.</span>
+    <nav aria-label="Footer"><a href="#">Demo accounts</a><a href="#">How it's built</a><a href="#">Open a store</a></nav>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h" hidden>
+  <header>
+    <h2 id="sheet-h">Your cart</h2>
+    <button class="close" id="close" aria-label="Close cart"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div class="body"><div class="statement" id="sheetStatement"></div></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastView">View cart</button></div>
+
+<script>
+  const stores = {
+    northwind: { name: 'Northwind Knits', c: '#0f766e', sells: 'Merino knitwear, made in small runs', count: 18 },
+    pine:      { name: 'Paper & Pine', c: '#7a4b1f', sells: 'Notebooks, pens and desk goods', count: 32 },
+    saltlane:  { name: 'Salt Lane Tea', c: '#3f6212', sells: 'Loose-leaf green and black teas', count: 21 },
+    kettle:    { name: 'Copper Kettle Ceramics', c: '#c2410c', sells: 'Wheel-thrown mugs, bowls and plates', count: 14 },
+    moss:      { name: 'Moss & Mortar', c: '#166534', sells: 'Houseplants in handmade clay pots', count: 11 },
+    byte:      { name: 'Byte Bazaar', c: '#6d28d9', sells: 'Cables, chargers and desk tech', count: 46 },
+  };
+  const icons = {
+    hoodie: '<path d="M38 12c3 6 7 9 12 9s9-3 12-9l18 9 8 22-12 5v32H24V48l-12-5 8-22z"/><path d="M40 52h20v14H40z"/>',
+    notebook: '<rect x="24" y="12" width="52" height="76" rx="4"/><path d="M34 12v76M44 32h22M44 44h22"/>',
+    tin: '<rect x="28" y="26" width="44" height="60" rx="5"/><path d="M28 38h44M34 18h32v8H34z"/>',
+    mug: '<path d="M22 28h44v40a12 12 0 0 1-12 12H34a12 12 0 0 1-12-12z"/><path d="M66 38h6a10 10 0 0 1 0 20h-6"/>',
+    plant: '<path d="M30 56h40l-5 30H35z"/><path d="M50 56V40m0 0c0-12-9-18-20-18 0 12 9 18 20 18zm0 0c0-12 9-18 20-18 0 12-9 18-20 18z"/>',
+    cable: '<rect x="18" y="20" width="14" height="22" rx="3"/><rect x="68" y="58" width="14" height="22" rx="3"/><path d="M25 42v12c0 14 10 18 25 18s25-4 25-18V58"/><path d="M22 20v-8M28 20v-8"/>',
+    beanie: '<path d="M20 66c0-22 14-36 30-36s30 14 30 36"/><path d="M16 66h68v12H16z"/><circle cx="50" cy="22" r="8"/>',
+    pen: '<path d="M24 76 70 30l8 8-46 46-12 4z"/><path d="M64 36l8 8M70 30l6-6 8 8-6 6"/>',
+  };
+  const products = [
+    { id: 1, s: 'northwind', name: 'Merino hoodie', icon: 'hoodie', price: 6400, was: 7800, tags: 'hoodie sweater clothing wool' },
+    { id: 2, s: 'pine', name: 'Field notebook, dot grid', icon: 'notebook', price: 1200, tags: 'notebook paper stationery' },
+    { id: 3, s: 'saltlane', name: 'Sencha, 100 g tin', icon: 'tin', price: 1800, tags: 'tea green sencha' },
+    { id: 4, s: 'kettle', name: 'Speckled stoneware mug', icon: 'mug', price: 2600, tags: 'mug cup kitchen ceramic coffee tea' },
+    { id: 5, s: 'moss', name: 'Pothos in a clay pot', icon: 'plant', price: 2200, tags: 'plant pothos pot' },
+    { id: 6, s: 'byte', name: 'Braided USB-C cable, 2 m', icon: 'cable', price: 1500, tags: 'cable usb charger electronics' },
+    { id: 7, s: 'northwind', name: 'Ribbed wool beanie', icon: 'beanie', price: 2800, tags: 'beanie hat wool clothing' },
+    { id: 8, s: 'pine', name: 'Brass bolt-action pen', icon: 'pen', price: 3400, tags: 'pen brass stationery' },
+  ];
+  const $ = id => document.getElementById(id);
+  const money = c => '$' + (c / 100).toFixed(2);
+  const tint = c => `color-mix(in srgb, ${c} 11%, white)`;
+  const initials = n => n.replace(/&/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const esc = s => s.replace(/&/g, '&amp;');
+
+  const regHead = `<div class="reg-head" aria-hidden="true"><span></span><span>Item and store</span><span>Price</span><span></span></div>`;
+  $('products').innerHTML = regHead + regHead + products.map(p => {
+    const st = stores[p.s];
+    return `<article class="product" data-id="${p.id}" style="--c:${st.c};--tint:${tint(st.c)}">
+      <div class="img" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${icons[p.icon]}</svg></div>
+      <div><h3>${p.name}</h3><a class="store" href="#stores">${esc(st.name)}</a></div>
+      <div class="amt">${p.was ? `<s>${money(p.was)}</s>` : ''}<b>${money(p.price)}</b><small>excl. tax</small></div>
+      <button class="btn btn-outline btn-sm btn-block add" type="button" data-id="${p.id}">Add to cart</button>
+    </article>`;
+  }).join('');
+
+  $('register').innerHTML = Object.values(stores).map(st => `
+    <tr style="--c:${st.c}">
+      <td><span class="st-name"><span class="initials" aria-hidden="true">${initials(st.name)}</span>${esc(st.name)}</span></td>
+      <td class="sells">${st.sells}</td>
+      <td class="num">${st.count}</td>
+      <td><a class="btn btn-outline btn-sm" href="#">Visit store</a></td>
+    </tr>`).join('');
+
+  // search
+  function search(term) {
+    term = term.trim().toLowerCase();
+    let shown = 0; const hitStores = new Set();
+    document.querySelectorAll('.product').forEach(el => {
+      const p = products.find(x => x.id == el.dataset.id);
+      const hit = !term || `${p.name} ${p.tags} ${stores[p.s].name}`.toLowerCase().includes(term);
+      el.hidden = !hit; if (hit) { shown++; hitStores.add(p.s); }
+    });
+    $('products').hidden = !shown; $('empty').hidden = !!shown;
+    $('note').textContent = term && shown ? `${shown} ${shown === 1 ? 'product' : 'products'} from ${hitStores.size} ${hitStores.size === 1 ? 'store' : 'stores'} ${shown === 1 ? 'matches' : 'match'} "${term}".` : '';
+  }
+  const q = $('q');
+  q.addEventListener('input', () => search(q.value));
+  $('searchForm').addEventListener('submit', e => { e.preventDefault(); search(q.value); $('featured').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  document.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => { q.value = b.dataset.q; search(q.value); $('featured').scrollIntoView(); }));
+  $('clear').addEventListener('click', () => { q.value = ''; search(''); q.focus(); });
+
+  // cart as a statement, grouped by store
+  const cart = new Map([[1, 1], [3, 2]]);
+  function statement(fresh) {
+    const groups = {}; let n = 0;
+    cart.forEach((qty, id) => { const p = products.find(x => x.id === id); (groups[p.s] ||= []).push({ p, qty }); n += qty; });
+    const keys = Object.keys(groups);
+    const head = `<div class="statement-head"><h2>Your cart, by store</h2><span>Sample cart: ${n} ${n === 1 ? 'item' : 'items'} from ${keys.length} ${keys.length === 1 ? 'store' : 'stores'}</span></div>`;
+    if (!keys.length) return head + `<p class="st-empty">Your cart is empty. Items you add will be listed here under the store that sells them.</p>`;
+    return head + keys.map(k => {
+      const st = stores[k], lines = groups[k], sub = lines.reduce((s, l) => s + l.p.price * l.qty, 0);
+      return `<div class="st-group" style="--c:${st.c}">
+        <div class="st-store"><i aria-hidden="true"></i>${esc(st.name)}</div>
+        ${lines.map(l => `<div class="st-line${l.p.id === fresh ? ' fresh' : ''}"><span class="desc">${l.qty} × ${l.p.name}</span><span class="money">${money(l.p.price * l.qty)}</span></div>`).join('')}
+        <div class="st-sub"><span>Subtotal<small>excl. tax and shipping</small></span><span class="money">${money(sub)}</span></div>
+        <a class="btn btn-primary btn-sm btn-block" href="#">Check out ${esc(st.name)}</a>
+      </div>`;
+    }).join('') + `<div class="st-foot">Sample prices. Tax and shipping are added at each store's checkout.</div>`;
+  }
+  function render(fresh) {
+    let n = 0; cart.forEach(v => n += v);
+    $('count').textContent = n; $('count').setAttribute('aria-label', `${n} items`);
+    $('heroStatement').innerHTML = statement(fresh);
+    $('sheetStatement').innerHTML = statement();
+  }
+  render();
+
+  let t;
+  $('products').addEventListener('click', e => {
+    const b = e.target.closest('.add'); if (!b) return;
+    const id = +b.dataset.id, p = products.find(x => x.id === id);
+    cart.set(id, Math.min((cart.get(id) || 0) + 1, 10));
+    render(id);
+    $('toastMsg').textContent = `Added ${p.name} to your ${stores[p.s].name} cart.`;
+    $('toast').classList.add('show'); clearTimeout(t); t = setTimeout(() => $('toast').classList.remove('show'), 3500);
+  });
+
+  const sheet = $('sheet'), overlay = $('overlay');
+  const behind = () => [document.querySelector('.site-header'), document.querySelector('.hero'), document.querySelector('main'), document.querySelector('footer'), $('toast')];
+  function open() {
+    $('toast').classList.remove('show');
+    behind().forEach(el => el.inert = true);
+    sheet.hidden = overlay.hidden = false;
+    requestAnimationFrame(() => { sheet.classList.add('open'); overlay.classList.add('open'); });
+    $('close').focus();
+  }
+  function close() {
+    behind().forEach(el => el.inert = false);
+    sheet.classList.remove('open'); overlay.classList.remove('open');
+    setTimeout(() => { sheet.hidden = overlay.hidden = true; }, 300);
+    $('openCart').focus();
+  }
+  $('openCart').addEventListener('click', open);
+  $('toastView').addEventListener('click', open);
+  $('close').addEventListener('click', close);
+  overlay.addEventListener('click', close);
+  document.addEventListener('keydown', e => {
+    if (sheet.hidden) return;
+    if (e.key === 'Escape') return close();
+    if (e.key === 'Tab') {
+      const f = [...sheet.querySelectorAll('a[href], button:not([disabled])')];
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+</script>
+</body>
+</html>
